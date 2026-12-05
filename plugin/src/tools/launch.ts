@@ -18,7 +18,8 @@
  *      `launchTimeoutMs` budget), then return the handle.
  */
 import type { Context } from '@deepseek-ai/cordis'
-import { defineTool, type JsonValue } from '@deepseek-ai/dsh-tools'
+import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { spawn } from 'node:child_process'
 import net from 'node:net'
 import fs from 'node:fs'

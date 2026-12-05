@@ -1,4 +1,21 @@
 {
+  // Why one `paths` entry (and only one):
+  //
+  //   @deepseek-ai/dsh-tools is the single private package this plugin cannot
+  //   install from npm. Its runtime eagerly imports its own peers
+  //   (@deepseek-ai/dsh-llm, dsh-agent, dsh-session, dsh-scope, ...), and those
+  //   peers are peerDependencies that only the DSH host install carries in full.
+  //   So for `node` it must resolve to the host copy, which scripts/link-deps.ps1
+  //   junctions into node_modules/@deepseek-ai/dsh-tools.
+  //
+  //   The host copy ships JavaScript only — no lib/types/*.d.ts — so `tsc` would
+  //   fall back to implicit `any` (TS7016, then a cascade of TS7006). Its
+  //   declarations therefore come from the aliased devDependency
+  //   `dsh-types-dsh-tools` (same package, same version, from npm).
+  //
+  // Every other private package (cordis, schemastery, dsh-attachment,
+  // dsh-util-values) is self-contained, so it is a plain devDependency and both
+  // `tsc` and `node` resolve it from node_modules without any mapping.
   "compilerOptions": {
     "target": "ES2022",
     "module": "NodeNext",
@@ -18,10 +35,7 @@
     "types": ["node"],
     "baseUrl": ".",
     "paths": {
-      "@deepseek-ai/dsh-tools": ["node_modules/@deepseek-ai/dsh-tools/lib/types/index.d.ts"],
-      "@deepseek-ai/cordis": ["node_modules/@deepseek-ai/cordis/lib/types/index.d.ts"],
-      "@deepseek-ai/dsh-attachment": ["node_modules/@deepseek-ai/dsh-attachment/lib/types/index.d.ts"],
-      "@deepseek-ai/schemastery": ["node_modules/@deepseek-ai/schemastery/lib/types/index.d.ts"]
+      "@deepseek-ai/dsh-tools": ["node_modules/dsh-types-dsh-tools/lib/types/index.d.ts"]
     }
   },
   "include": ["src"]

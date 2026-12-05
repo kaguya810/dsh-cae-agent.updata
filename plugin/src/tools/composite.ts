@@ -11,7 +11,8 @@
  * Uses the socket-bridge `runKernelCode` helper from ../core.js.
  */
 import type { Context } from '@deepseek-ai/cordis'
-import { defineTool, type JsonValue } from '@deepseek-ai/dsh-tools'
+import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { BridgeHandle } from '../core.js'
 import { runKernelCode, safeStringify } from '../core.js'
 

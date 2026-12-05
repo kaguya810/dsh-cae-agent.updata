@@ -4,7 +4,8 @@
  * mm-t-s-N-MPa, elastic/plastic/thermal properties, section-type selection).
  */
 import type { Context } from '@deepseek-ai/cordis'
-import { defineTool, type JsonValue } from '@deepseek-ai/dsh-tools'
+import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { BridgeHandle } from '../core.js'
 import { runKernelCode } from '../core.js'
 

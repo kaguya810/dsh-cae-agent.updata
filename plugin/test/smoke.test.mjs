@@ -3,27 +3,34 @@
 // apply() registers the expected native Abaqus tools (all tiers).
 import assert from 'node:assert/strict';
 import { name, inject, Config, apply } from '../lib/index.js';
+import { createFakeCtx } from './helpers/fake-ctx.mjs';
 
-const registered = [];
-const fakeCtx = {
-  tools: {
-    register(definition) {
-      registered.push(definition);
-      return () => {};
-    },
-  },
-  attachments: { saveImage: async () => {} },
-};
+const fakeCtx = createFakeCtx();
+const registered = fakeCtx.registeredTools;
 
 // --- contract exports ---
 assert.equal(name, 'dsh-cae-agent');
 assert.ok(Array.isArray(inject), 'inject must be an array');
-assert.ok(inject.includes('tools') && inject.includes('attachments'), 'inject should consume tools+attachments');
+// The full service list matters: `apply()` reads ctx.webServer/ctx.webRuntime and
+// calls ctx.effect(), so a context that provides only tools+attachments is not a
+// valid host. Keep this assertion in sync with the exported `inject`.
+for (const service of ['tools', 'attachments', 'webServer', 'webRuntime']) {
+  assert.ok(inject.includes(service), `inject must declare "${service}"`);
+}
 assert.ok(Config, 'Config schema must be present');
 
 // --- apply registers all expected tools ---
 const config = Config({ host: '127.0.0.1', port: 48152, timeoutMs: 120000 });
 apply(fakeCtx, config);
+
+// --- apply() also wires the /cae/api route through ctx.effect ---
+// (regression guard: this is what threw "ctx.effect is not a function" when the
+// test double omitted `effect`, and it stays broken if the route stops wiring.)
+assert.equal(fakeCtx.registeredRoutes.length, 1, 'apply() should register exactly one /cae/api route');
+assert.equal(fakeCtx.registeredRoutes[0].kind, 'prefix');
+assert.equal(fakeCtx.registeredRoutes[0].path, '/cae/api');
+assert.equal(typeof fakeCtx.registeredRoutes[0].handler, 'function');
+assert.ok(fakeCtx.effects.length >= 1, 'the route must be registered inside a ctx.effect scope');
 
 const names = new Set(registered.map((d) => d.name));
 

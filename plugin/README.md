@@ -65,7 +65,7 @@ plugin/
 │       └── job.ts           # submit_job/set_workdir/run_python
 ├── lib/                     # tsc 构建产物（Dsh 加载入口 lib/index.js，含 .d.ts）
 ├── scripts/
-│   └── link-deps.ps1        # 构建期把发行包 @deepseek-ai/* junction 进 node_modules
+│   └── link-deps.mjs        # 把 @deepseek-ai/dsh-tools 链接到本机 DSH 安装（仅运行测试需要）
 ├── test/
 │   ├── smoke.test.mjs       # 契约 + 21 工具注册 + 分档断言 + 并发安全
 │   ├── codegen.test.mjs     # 每个工具生成 Python 的 ast 语法校验
@@ -107,16 +107,24 @@ dsh plugin add @kaguya810/dsh-cae-agent
 
 ```bash
 cd plugin
-powershell -File scripts/link-deps.ps1     # 一次性：junction 运行时依赖(@deepseek-ai/cordis,dsh-tools,schemastery,dsh-attachment)
-npm run build                             # tsc -p tsconfig.json → lib/（含 .d.ts）
-npm test                                  # smoke + codegen + load（21 工具，真实 Cordis 加载）
-npm run e2e                               # 真机回归：连 48152 桥跑关键工具（需 Abaqus 桥开着）
-npm run typecheck                         # tsc --noEmit
+npm install            # postinstall 自动执行 scripts/link-deps.mjs
+npm run build          # tsc -p tsconfig.json → lib/（含 .d.ts）
+npm test               # smoke + codegen + load（28 工具，真实 Cordis 加载）
+npm run e2e            # 真机回归：连 48152 桥跑关键工具（需 Abaqus 桥开着）
+npm run typecheck      # tsc --noEmit
 ```
 
 **真机 e2e**（`test/e2e.mjs`）：连上正在运行的 Abaqus/CAE socket bridge（默认 127.0.0.1:48152），用插件协议驱动真实工具（只读 + create_part/create_set/instantiate/create_material/assign_section/define_step/apply_load/set_bc/generate_mesh），在临时测试模型里跑写工具，输出 PASS/FAIL。要求 Abaqus/CAE 已开桥。它会自动修整/发现模板缺陷——是插件"系统性自检"的关键。
 
-> 依赖说明：`@deepseek-ai/{cordis,dsh-tools,schemastery,dsh-attachment}` 是 restricted/私有包，外网不能直接 `npm i`；`scripts/link-deps.ps1` 从已安装的 DSH 发行包把它们 junction 进 `plugin/node_modules`，类型与运行时都能解析。
+> **依赖说明（类型与运行时是两棵不同的树）**
+>
+> `@deepseek-ai/{cordis,schemastery,dsh-attachment,dsh-util-values}` 均已发布在公共 npm registry，直接作为 devDependency 固定到与宿主一致的版本：`tsc` 的类型和 `node` 的运行时都从 `node_modules` 正常解析。
+>
+> `@deepseek-ai/dsh-tools` 是唯一例外：它的运行时会立即 import 自己的兄弟包（`dsh-llm`/`dsh-agent`/`dsh-session`/`dsh-scope`/…），而这些在它自己的 `package.json` 里是 **peerDependencies**，npm 不会安装，手动补这个闭包补不完（会一路追到 `dsh-error` 等）。所以：
+> - **运行时**：`scripts/link-deps.mjs` 把 `node_modules/@deepseek-ai/dsh-tools` 链接到本机 DSH 安装的完整副本（`postinstall` 自动执行，保证 npm 重整 node_modules 后依然有效）；
+> - **类型**：DSH 安装目录只带 JS、不带 `.d.ts`，所以类型来自别名的 devDependency `dsh-types-dsh-tools`（同一个包同一版本，取自 npm），由 `tsconfig.json` 的 `paths` 指向。
+>
+> 由此：`npm install` 之后 `npm run typecheck` / `npm run build` 即可通过，**不需要** DSH 安装；只有**运行测试**（`npm test`，真实 Cordis 加载）才需要本机 DSH 安装，找不到时 `link-deps` 只告警不失败（`--required` 模式下才报错）。
 
 ## 关于 Skill/ 目录（提醒）
 

@@ -5,7 +5,8 @@
  * and exposes human text via `output.render`.
  */
 import type { Context } from '@deepseek-ai/cordis'
-import { defineTool, type JsonValue } from '@deepseek-ai/dsh-tools'
+import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { Buffer } from 'node:buffer'
 import type { BridgeHandle } from '../core.js'
 import { runKernelCode, bridgeRequest, safeStringify } from '../core.js'

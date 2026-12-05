@@ -1,6 +1,6 @@
 {
   "name": "@kaguya810/dsh-cae-agent",
-  "version": "0.2.4",
+  "version": "0.2.6",
   "description": "DSH Cordis plugin for operating a live Abaqus/CAE session.",
   "repository": {
     "type": "git",
@@ -51,10 +51,13 @@
     "fea"
   ],
   "license": "MIT",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.4",
-    "@deepseek-ai/dsh-tools": "^0.2.0-rc.1",
-    "@deepseek-ai/schemastery": "^3.0.0",
+    "@deepseek-ai/cordis": "^4.0.4 || ^4.2.0-alpha.1",
+    "@deepseek-ai/dsh-tools": "^0.2.0-rc.1 || ^0.2.3-alpha.2",
+    "@deepseek-ai/schemastery": "^3.0.0 || ^3.20.0-alpha.1",
     "react": "^18.2.0"
   },
   "peerDependenciesMeta": {

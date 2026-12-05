@@ -4,7 +4,8 @@
  * (surface-to-surface vs tie, friction, master/slave; coarser-mesh-as-master).
  */
 import type { Context } from '@deepseek-ai/cordis'
-import { defineTool, type JsonValue } from '@deepseek-ai/dsh-tools'
+import { defineTool } from '@deepseek-ai/dsh-tools'
+import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import type { BridgeHandle } from '../core.js'
 import { runKernelCode } from '../core.js'
 

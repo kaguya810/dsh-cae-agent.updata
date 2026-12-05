@@ -5,12 +5,10 @@
 // generated source to the thrown error (err.abqCode).
 import { execFileSync } from 'node:child_process';
 import { name, Config, apply } from '../lib/index.js';
+import { createFakeCtx } from './helpers/fake-ctx.mjs';
 
-const registered = [];
-const fakeCtx = {
-  tools: { register: (d) => (registered.push(d), () => {}) },
-  attachments: { saveImage: async () => {} },
-};
+const fakeCtx = createFakeCtx();
+const registered = fakeCtx.registeredTools;
 
 // port 1 => immediate connection refused => fast negative path
 const config = Config({ host: '127.0.0.1', port: 1, timeoutMs: 2000 });

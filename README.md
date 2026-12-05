@@ -2,7 +2,7 @@
 
 一个 **DSH（DeepSeek Harness）的 Cordis 插件**，通过 **原生工具**直接操作本机正在运行的 **Abaqus/CAE** 会话，覆盖完整建模链（几何、材料、网格、接触、分析步、载荷、边界、作业、ODB）。它是将 [CAE-Agent-Hub](https://github.com/Cai-aa/CAE-Agent-Hub) 的 Abaqus 集成迁移为 DSH 原生插件，取代了原先的 MCP 桥接方案。**源代码为 TypeScript，按 `dsh-plugin-dev` 规范开发。**
 
-**版本：** `0.2.4`
+**版本：** `0.2.5`
 
 **语言：** 中文 | [English](README.en.md)
 
@@ -44,7 +44,7 @@ DSH(agent) ──原生工具──> dsh-cae-agent（本插件, TCP）──> Ab
 │   │   └── src/            #   index.tsx + WorkflowView.tsx（Abaqus 建模链 + 操作逻辑）
 │   ├── lib/                # 构建产物（后端 tsc -> lib/index.js；客户端 tsdown -> lib/client.js，勿手改）
 │   ├── tsconfig.json       # NodeNext -> lib/
-│   ├── scripts/            # link-deps.ps1（junction 运行时依赖）
+│   ├── scripts/            # link-deps.mjs（把 @deepseek-ai/dsh-tools 链接到本机 DSH 安装，仅跑测试需要）
 │   ├── test/               # smoke/codegen/load（离线）+ e2e（真实桥回归）
 │   └── package.json        # build/test/e2e + dsh.bundle(服务端) + dsh.client(客户端)
 ├── docs/
@@ -59,11 +59,14 @@ DSH(agent) ──原生工具──> dsh-cae-agent（本插件, TCP）──> Ab
 
 ```bash
 cd plugin
-powershell -File scripts/link-deps.ps1   # 一次性：junction 运行时依赖
-npm run build                            # tsc -> lib/
-npm test                                 # smoke + codegen + load（离线）
-npm run e2e                              # 真机回归：连 48152 桥跑 19 项检查（需 Abaqus 桥开着）
+npm install            # postinstall 自动执行 scripts/link-deps.mjs
+npm run build          # tsc -> lib/
+npm test               # smoke + codegen + load（离线）
+npm run e2e            # 真机回归：连 48152 桥跑 19 项检查（需 Abaqus 桥开着）
+npm run typecheck      # tsc --noEmit
 ```
+
+> **依赖说明（类型与运行时是两棵不同的树）**：`@deepseek-ai/{cordis,schemastery,dsh-attachment,dsh-util-values}` 已发布在公共 npm registry，作为 devDependency 固定到宿主版本，`tsc` 与 `node` 都正常解析。`@deepseek-ai/dsh-tools` 是唯一例外——它运行时立即 import 兄弟包而它们在自身 `package.json` 里是 **peerDependencies**，npm 不装、手工补不完；因此**运行时**经 `scripts/link-deps.mjs` 链接到本机 DSH 安装（由 `postinstall` 执行，因为 npm 会清理非它安装的目录），**类型**来自别名 devDependency `dsh-types-dsh-tools`（同包同版本，DSH 安装目录只带 JS 不带 `.d.ts`），由 `tsconfig.json` 的 `paths` 指向。所以 `npm install` 后 typecheck/build 不需要 DSH 安装，只有**跑测试**才需要。
 
 ## 安装
 
@@ -85,7 +88,7 @@ dsh plugin add github:kaguya810/dsh-cae-agent.updata
 
 本项目**参考并借鉴**了 [CAE-Agent-Hub](https://github.com/Cai-aa/CAE-Agent-Hub)（MIT，Copyright 2026 Thompson Labs）与 [Abaqus-Control-MCP](https://github.com/Whfkl/Abaqus-Control-MCP)（MIT）的 **socket-bridge 架构**和 **Abaqus 建模方法论**，在此基础上**独立重写并扩展**为 DSH 原生 Cordis 插件，并非对上游的一比一复刻或完整实现。
 
-**工具能力覆盖（对照上游 Abaqus 能力，v0.2.4 · 28 工具）：**
+**工具能力覆盖（对照上游 Abaqus 能力，v0.2.5 · 28 工具）：**
 - ✅ Abaqus 实时会话操作：`run_python` / 模型与作业查询 / `submit_job` / `monitor_job` / `inspect_odb` / `capture_viewport` / `set_workdir`
 - ✅ 完整原生建模写链：部件/集合/装配/材料/截面/步/荷载/边界/网格/接触/摩擦/作业 + `abaqus_launch_cae`
 - ✅ **复合/高级建模**：`abaqus_define_composite_layup`（**壳复合** `CompositeShellSection`+`SectionLayer`，默认 SHELL/S4R）、`abaqus_define_orthotropic_material`（工程常数/正交/各向异性）、`abaqus_define_amplitude`（时变）、`abaqus_define_predefined_field`（初始场/预定义场）、`abaqus_set_output`（场/历史输出）

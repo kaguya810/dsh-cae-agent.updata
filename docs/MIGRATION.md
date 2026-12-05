@@ -77,16 +77,16 @@ node test/codegen.test.mjs   # 每个工具生成 Python 语法校验
 - **并发安全**：Tier-1 只读工具 `isConcurrencySafe: () => true`；Tier-2/3 写工具未声明 → fail-closed 独占。
 - **取消**：`execute(args, exec)` 将 `exec.signal` 传入 bridge 客户端（TCP 请求可中止）。
 - **`capture_viewport` 依赖**：`ctx.attachments.saveImage({ data, mediaType:'image/png' })`（dsh-attachment 服务，经 `@deepseek-ai/dsh-attachment` 类型增强）。
-- **构建**：`tsc -p tsconfig.json`（NodeNext → `lib/`）；`scripts/link-deps.ps1` 把发行包的 `@deepseek-ai/{cordis,dsh-tools,schemastery,dsh-attachment}` 与 `@types/node` junction 进 `plugin/node_modules`（私有 restricted 包，外网不可装）。
+- **构建**：`tsc -p tsconfig.json`（NodeNext → `lib/`）。私有 DSH 包的类型来自 devDependencies（`@deepseek-ai/{cordis,schemastery,dsh-attachment,dsh-util-values}` 已发布在公共 npm registry，固定到宿主版本）；唯一例外是 `@deepseek-ai/dsh-tools`，其运行时闭包只有 DSH 安装才完整，因此运行时经 `scripts/link-deps.mjs` 链接到本机 DSH 安装，类型则取自别名 devDependency `dsh-types-dsh-tools`（同包同版本）并由 `tsconfig.json` 的 `paths` 指向。**不要再把 `paths` 指回 DSH 安装目录**：那里只有 JS、没有 `.d.ts`，会让全部私有类型静默退化成 `any`（TS7016 → 一连串 TS7006）。
 
 ### 构建与测试
 
 ```bash
 cd plugin
-powershell -File scripts/link-deps.ps1   # 一次性：junction 运行时依赖
-npm install --no-save typescript@^5.6.3   # 编译器（或先 npm i -D typescript）
+npm install                               # 装 devDeps；postinstall 自动跑 scripts/link-deps.mjs
 npm run build                             # tsc -> lib
-npm test                                  # smoke + codegen（28 工具，Python 语法校验）
+npm test                                  # smoke + codegen + load（28 工具，Python 语法校验，真实 Cordis 加载）
+npm run typecheck                         # tsc --noEmit
 ```
 
 ### DSH 接入

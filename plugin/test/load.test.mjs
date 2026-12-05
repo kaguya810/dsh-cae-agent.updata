@@ -1,14 +1,19 @@
 // Load test for the dsh-cae-agent TypeScript plugin: exercise the real Cordis
-// runtime the way DSH does — create a root Context, provide the `tools` and
-// `attachments` services the plugin injects, then load the plugin via
-// ctx.plugin(). Confirms name/inject/Config/apply contract, Schemastery config
-// defaults, and that apply() registers all expected abaqus_* tools.
+// runtime the way DSH does — create a root Context, provide EVERY service the
+// plugin declares in `inject`, then load the plugin via ctx.inject(). Confirms
+// name/inject/Config/apply contract, Schemastery config defaults, and that
+// apply() registers all expected abaqus_* tools.
+//
+// `inject` is ['tools', 'attachments', 'webServer', 'webRuntime']. Cordis holds
+// the fiber inactive until all of them exist, so a missing service means apply()
+// never runs — the symptom is "expected tool X registered", not a startup error.
 import assert from 'node:assert/strict'
 import { Context } from '@deepseek-ai/cordis'
 import * as plugin from '../lib/index.js'
 
 // Collect registrations from the provided `tools` mock so we can assert.
 const registered = []
+const routes = []
 const toolsMock = {
   register(def) {
     registered.push(def)
@@ -17,9 +22,16 @@ const toolsMock = {
 }
 
 const ctx = new Context()
-// Provide the services the plugin declares in `inject`.
+// Provide every service the plugin declares in `inject`.
 ctx.provide('tools', toolsMock)
 ctx.provide('attachments', { saveImage: async () => ({}) })
+ctx.provide('webServer', {
+  register(route) {
+    routes.push(route)
+    return () => {}
+  },
+})
+ctx.provide('webRuntime', { trustedHosts: [] })
 
 // --- Schemastery Config: defaults applied when config omitted ---
 const fromDefaults = plugin.Config(undefined)
@@ -61,7 +73,12 @@ for (const n of EXPECTED) {
 }
 assert.equal(registered.length, EXPECTED.length, `expected ${EXPECTED.length} tools, got ${registered.length}`)
 
+// --- the /cae/api route was wired inside ctx.effect, on the real runtime ---
+assert.equal(routes.length, 1, `expected 1 /cae/api route, got ${routes.length}`)
+assert.equal(routes[0].path, '/cae/api')
+assert.equal(typeof routes[0].handler, 'function')
+
 // --- unloading disposes the fiber (registered tools are removed) ---
 await fiber.dispose()
 
-console.log(`LOAD OK: plugin loaded in real Cordis; ${registered.length} tools registered; fiber disposed cleanly`)
+console.log(`LOAD OK: plugin loaded in real Cordis; ${registered.length} tools registered; /cae/api route wired; fiber disposed cleanly`)

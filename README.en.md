@@ -2,7 +2,7 @@
 
 A **DSH (DeepSeek Harness) Cordis plugin** that operates a live **Abaqus/CAE** session through native tools — covering the entire modeling chain (geometry, material, mesh, contact, steps, loads, BCs, jobs, ODB). It is a migration of the Abaqus integration of [CAE-Agent-Hub](https://github.com/Cai-aa/CAE-Agent-Hub) into a native DSH plugin, replacing the prior MCP-bridge approach. **Source code is TypeScript, developed to the `dsh-plugin-dev` spec.**
 
-**Version:** `0.2.4`
+**Version:** `0.2.5`
 
 **Language:** [中文](README.md) | English
 
@@ -42,7 +42,7 @@ Every modeling tool generates the correct Abaqus Python internally — the agent
 │   │   └── tools/          #   read/geometry/material/setup/interaction/mesh/job/launch/composite
 │   ├── lib/                # build output (tsc from src + .d.ts; do not hand-edit)
 │   ├── tsconfig.json       # NodeNext -> lib/
-│   ├── scripts/            # link-deps.ps1 (junctions for runtime deps)
+│   ├── scripts/            # link-deps.mjs (links @deepseek-ai/dsh-tools to the local DSH install; tests only)
 │   ├── test/               # smoke/codegen/load (offline) + e2e (live-bridge regression)
 │   └── package.json        # build/test/e2e scripts
 ├── docs/
@@ -57,11 +57,16 @@ Every modeling tool generates the correct Abaqus Python internally — the agent
 
 ```bash
 cd plugin
-powershell -File scripts/link-deps.ps1   # one-time: junction runtime deps
-npm run build                            # tsc -> lib/
-npm test                                 # smoke + codegen + load (offline)
-npm run e2e                              # live regression: 19 checks against the 48152 bridge (needs Abaqus bridge up)
+npm install            # postinstall runs scripts/link-deps.mjs
+npm run build          # tsc -> lib/
+npm test               # smoke + codegen + load (offline)
+npm run e2e            # live regression: 19 checks against the 48152 bridge (needs Abaqus bridge up)
 ```
+
+> **Dependencies — types and runtime are two different trees.**
+> `@deepseek-ai/{cordis,schemastery,dsh-attachment,dsh-util-values}` are published on the public npm registry and pinned as devDependencies at the host versions, so both `tsc` and `node` resolve them normally.
+> `@deepseek-ai/dsh-tools` is the one exception: at runtime it eagerly imports sibling packages (`dsh-llm`, `dsh-agent`, `dsh-session`, `dsh-scope`, …) that it declares as **peerDependencies**, so npm never installs them and the closure cannot be completed by hand. Therefore: **runtime** resolves to the local DSH install via `scripts/link-deps.mjs` (run from `postinstall`, because npm prunes anything it did not install); **types** come from the aliased devDependency `dsh-types-dsh-tools` (same package, same version, from npm — the DSH install ships JS only, no `.d.ts`) via the `paths` block in `tsconfig.json`.
+> Net effect: `npm install && npm run typecheck && npm run build` needs no DSH install at all; only *running the tests* does. When no DSH install is found, `link-deps` warns and exits 0 (it fails only under `--required`).
 
 - **e2e (`test/e2e.mjs`)** connects to a running Abaqus/CAE bridge and drives the real tools (read-only + create_part/create_set/instantiate/create_material/assign_section/define_step/apply_load/set_bc/generate_mesh/set_workdir/run_python/set_friction + non-blocking submit_job/monitor_job). It has already surfaced and fixed a number of template defects live.
 
