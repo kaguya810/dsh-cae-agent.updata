@@ -36,6 +36,7 @@ HANDOFF-*.md
 .handoff/
 /scratches/
 *.local.md
+.vscode/
 
 # --- Machine-specific config / credentials — never commit ---
 *.secret
